@@ -32,6 +32,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/kalender', [CalendarController::class, 'index'])->name('kalender');
     Route::post('/kalender', [CalendarController::class, 'store'])->name('kalender.simpan');
     Route::delete('/kalender/{event}', [CalendarController::class, 'destroy'])->name('kalender.hapus');
+    Route::get('/minggu', [CalendarController::class, 'week'])->name('minggu');
 
     Route::post('/logout', function (Request $request) {
         Auth::logout();

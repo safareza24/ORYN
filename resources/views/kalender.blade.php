@@ -42,6 +42,7 @@
         .cell.dim .num { color: #b4bcd0; }
         .num { display: inline-grid; place-items: center; width: 26px; height: 26px; font-size: 13px; font-weight: 600; border-radius: 50%; margin-bottom: 4px; }
         .cell.now .num { background: var(--brand); color: #fff; }
+        .cell.now .num { color: #fff !important; }
         .ev { display: flex; justify-content: space-between; align-items: center; gap: 4px; background: var(--soft); color: var(--brand-dark); border-radius: 6px; padding: 3px 4px 3px 7px; font-size: 12px; font-weight: 500; margin-top: 3px; cursor: default; }
         .ev span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .ev form { display: contents; }
@@ -82,6 +83,7 @@
                 <h1>{{ $title }}</h1>
                 <a class="icon" href="{{ route('kalender', ['bulan' => $next]) }}" aria-label="Bulan berikutnya">&#8250;</a>
                 <a class="today-link" href="{{ route('kalender') }}">Hari ini</a>
+                <a class="today-link" href="{{ route('minggu') }}">Tampilan mingguan</a>
             </div>
             <button class="btn" id="openAdd" type="button">+ Tambah kegiatan</button>
         </div>
@@ -101,7 +103,7 @@
                 @foreach ($days as $day)
                     @php $key = $day->toDateString(); @endphp
                     <div class="cell {{ $day->month !== $current->month ? 'dim' : '' }} {{ $day->isToday() ? 'now' : '' }}" data-date="{{ $key }}">
-                        <span class="num">{{ $day->day }}</span>
+                        <a class="num" href="{{ route('minggu', ['minggu' => $key]) }}" style="text-decoration:none;color:inherit" title="Lihat minggu ini">{{ $day->day }}</a>
                         @foreach ($events[$key] ?? [] as $e)
                             <div class="ev" title="{{ $e->description }}">
                                 <span>{{ $e->time ? substr($e->time, 0, 5) . ' ' : '' }}{{ $e->title }}</span>
@@ -145,7 +147,7 @@
         const dlg = document.getElementById('dlg');
         const dateInput = document.getElementById('dateInput');
 
-        // Buka form saat tombol ditekan (tanggal default: hari ini)
+        // Buka form saat tombol ditekan
         document.getElementById('openAdd').addEventListener('click', () => {
             if (!dateInput.value) dateInput.value = new Date().toLocaleDateString('sv-SE');
             dlg.showModal();
@@ -154,7 +156,7 @@
         // Klik kotak tanggal untuk mengisi tanggal otomatis
         document.querySelectorAll('.cell').forEach((cell) => {
             cell.addEventListener('click', (e) => {
-                if (e.target.closest('.ev')) return;
+                if (e.target.closest('.ev') || e.target.closest('a')) return;
                 dateInput.value = cell.dataset.date;
                 dlg.showModal();
             });

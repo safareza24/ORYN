@@ -41,28 +41,91 @@ class CalendarController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+        // ===== Tampilan mingguan (X = tanggal, Y = jam) =====
+    public function week(Request $request)
     {
-        $data = $request->validate([
-            'title'       => ['required', 'string', 'max:100'],
-            'date'        => ['required', 'date'],
-            'time'        => ['nullable', 'date_format:H:i'],
-            'description' => ['nullable', 'string', 'max:500'],
+        try {
+            $base = Carbon::createFromFormat('!Y-m-d', (string) $request->query('minggu'));
+        } catch (\Throwable $e) {
+            $base = now();
+        }
+
+        $start = $base->copy()->startOfWeek(Carbon::MONDAY)->startOfDay();
+        $end   = $start->copy()->addDays(6);
+
+        $grouped = Event::where('user_id', Auth::id())
+            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+            ->orderBy('time')
+            ->get()
+            ->groupBy(fn ($e) => $e->date->toDateString());
+
+        $allDay = [];
+        $timed  = [];
+
+        foreach ($grouped as $key => $list) {
+            $lanes = []; // untuk kegiatan yang jamnya bertabrakan, dibagi ke jalur sebelah-menyebelah
+
+            foreach ($list as $e) {
+                if (! $e->time) {
+                    $allDay[$key][] = $e;
+                    continue;
+                }
+
+                $s = $this->minutes($e->time);
+                $f = $e->end_time ? $this->minutes($e->end_time) : $s + 60;
+                if ($f <= $s) {
+                    $f = $s + 60;
+                }
+                $f = min($f, 1440);
+
+                $lane = 0;
+                while (isset($lanes[$lane]) && $lanes[$lane] > $s) {
+                    $lane++;
+                }
+                $lanes[$lane] = $f;
+
+                $e->start_min = $s;
+                $e->dur_min   = $f - $s;
+                $e->lane      = $lane;
+                $timed[$key][] = $e;
+            }
+
+            foreach ($timed[$key] ?? [] as $e) {
+                $e->lanes = count($lanes);
+            }
+        }
+
+        $label = $start->copy()->locale('id')->translatedFormat('j M')
+            . ' – ' . $end->copy()->locale('id')->translatedFormat('j M Y');
+
+        return view('minggu', [
+            'days'   => CarbonPeriod::create($start, $end),
+            'title'  => $label,
+            'allDay' => $allDay,
+            'timed'  => $timed,
+            'prev'   => $start->copy()->subWeek()->toDateString(),
+            'next'   => $start->copy()->addWeek()->toDateString(),
         ]);
-
-        $data['user_id'] = Auth::id();
-        $event = Event::create($data);
-
-        return redirect()->route('kalender', ['bulan' => $event->date->format('Y-m')]);
     }
 
-    public function destroy(Event $event)
-    {
-        // Pastikan kegiatan ini milik user yang login
-        abort_unless($event->user_id === Auth::id(), 403);
+    public function store(Request $request)
+{
+    $data = $request->validate([
+        'title'       => ['required', 'string', 'max:100'],
+        'date'        => ['required', 'date'],
+        'time'        => ['nullable', 'required_with:end_time', 'date_format:H:i'],
+        'end_time'    => ['nullable', 'date_format:H:i', 'after:time'],
+        'description' => ['nullable', 'string', 'max:500'],
+    ]);
 
-        $event->delete();
+    $data['user_id'] = Auth::id();
+    $event = Event::create($data);
 
-        return back();
+    if ($request->input('dari') === 'minggu') {
+        return redirect()->route('minggu', ['minggu' => $event->date->toDateString()]);
     }
+
+    return redirect()->route('kalender', ['bulan' => $event->date->format('Y-m')]);
+}
+
 }
