@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Http\Request;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CalendarController;
@@ -26,6 +27,25 @@ Route::post('/login', function (Request $request) {
         'email' => 'Email atau kata sandi salah.',
     ])->onlyInput('email');
 })->name('login.post');
+
+Route::get('/register', function () {
+    return view('register');
+})->name('register');
+Route::post('/register', function (Request $request) {
+    $data = $request->validate([
+        'name'     => ['required', 'string', 'max:100'],
+        'email'    => ['required', 'email', 'max:255', 'unique:users,email'],
+        'password' => ['required', 'string', 'min:8', 'confirmed'],
+    ]);
+
+    // Password otomatis di-hash oleh Laravel (cast 'hashed' di model User)
+    $user = User::create($data);
+
+    Auth::login($user);
+    $request->session()->regenerate();
+
+    return redirect()->route('kalender');
+})->name('register.post');
 
 //kalo buka login dulu mas
 Route::middleware('auth')->group(function () {

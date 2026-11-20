@@ -142,7 +142,7 @@
                 <button type="submit" class="btn">Masuk</button>
             </form>
 
-            <p class="foot">Belum punya akun? <a href="#">Daftar</a></p>
+            <p class="foot">Belum punya akun? <a href="{{ route('register') }}">Daftar</a></p>
         </section>
     </main>
 
