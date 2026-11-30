@@ -5,6 +5,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\SettingController;
 
 Route ::get('/kalender', [CalendarController::class, 'index'])->name('kalender');
 
@@ -38,7 +39,7 @@ Route::post('/register', function (Request $request) {
         'password' => ['required', 'string', 'min:8', 'confirmed'],
     ]);
 
-    // Password otomatis di-hash oleh Laravel (cast 'hashed' di model User)
+    // Password otomatis di-hash Laravel
     $user = User::create($data);
 
     Auth::login($user);
@@ -53,6 +54,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/kalender', [CalendarController::class, 'store'])->name('kalender.simpan');
     Route::delete('/kalender/{event}', [CalendarController::class, 'destroy'])->name('kalender.hapus');
     Route::get('/minggu', [CalendarController::class, 'week'])->name('minggu');
+    Route::get('/pengaturan', [SettingController::class, 'show'])->name('pengaturan');
+    Route::post('/pengaturan', [SettingController::class, 'update'])->name('pengaturan.simpan');
 
     Route::post('/logout', function (Request $request) {
         Auth::logout();

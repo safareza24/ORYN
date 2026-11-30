@@ -22,6 +22,10 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'weekly_capacity',
+        'active_start',
+        'active_end',
+        'days_off',
     ];
 
     /**
@@ -44,6 +48,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'days_off'          => 'array',
         ];
     }
 }

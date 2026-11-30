@@ -20,7 +20,31 @@
         .who { display: flex; gap: 16px; align-items: center; font-size: 14px; }
         .who form { display: inline; }
         .link { background: none; border: 0; color: #b9c3ee; font: inherit; cursor: pointer; text-decoration: underline; }
-        .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 48px; }
+        .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; padding: 28px 28px 48px; }
+        .side { position: sticky; top: 20px; display: grid; gap: 16px; }
+        .box { background: var(--surface); border-radius: 16px; padding: 20px; box-shadow: 0 10px 30px rgba(20, 33, 61, .08); }
+        .box h3 { font-size: 15px; font-weight: 800; margin-bottom: 12px; }
+        .box h3 small { font-weight: 500; color: var(--muted); font-size: 13px; margin-left: 4px; }
+        .profile { display: flex; gap: 14px; align-items: center; margin-bottom: 16px; }
+        .avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 800; flex-shrink: 0; }
+        .profile b { display: block; font-size: 16px; }
+        .profile span { display: block; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+        .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .stat { background: var(--page); border-radius: 12px; padding: 12px; }
+        .stat b { display: block; font-size: 22px; font-weight: 800; color: var(--brand); }
+        .stat span { font-size: 12px; color: var(--muted); }
+        .since { margin-top: 12px; font-size: 12px; color: var(--muted); }
+        .list { list-style: none; padding: 0; display: grid; gap: 8px; }
+        .item { display: flex; gap: 10px; align-items: center; text-decoration: none; color: inherit; padding: 8px; border-radius: 10px; }
+        a.item:hover { background: var(--soft); }
+        .chip { white-space: nowrap; min-width: 52px; text-align: center; background: var(--soft); color: var(--brand-dark); border-radius: 8px; padding: 5px 6px; font-size: 12px; font-weight: 600; line-height: 1.3; }
+        .item .t { font-size: 14px; font-weight: 600; }
+        .item .m { font-size: 12px; color: var(--muted); }
+        .meter { height: 10px; background: var(--page); border-radius: 999px; overflow: hidden; margin: 4px 0 10px; }
+        .meter i { display: block; height: 100%; background: var(--brand); border-radius: 999px; }
+        .meter.over i { background: var(--danger); }
+        .overtext { font-size: 13px; font-weight: 600; color: var(--danger); }
+        .empty { font-size: 13px; color: var(--muted); }
         .bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
         .nav { display: flex; align-items: center; gap: 10px; }
         .nav h1 { font-size: 24px; font-weight: 800; min-width: 170px; text-align: center; }
@@ -42,7 +66,6 @@
         .cell.dim .num { color: #b4bcd0; }
         .num { display: inline-grid; place-items: center; width: 26px; height: 26px; font-size: 13px; font-weight: 600; border-radius: 50%; margin-bottom: 4px; }
         .cell.now .num { background: var(--brand); color: #fff; }
-        .cell.now .num { color: #fff !important; }
         .ev { display: flex; justify-content: space-between; align-items: center; gap: 4px; background: var(--soft); color: var(--brand-dark); border-radius: 6px; padding: 3px 4px 3px 7px; font-size: 12px; font-weight: 500; margin-top: 3px; cursor: default; }
         .ev span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .ev form { display: contents; }
@@ -54,8 +77,18 @@
         dialog label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 14px; }
         dialog input, dialog textarea { width: 100%; margin-top: 6px; padding: 11px 12px; font: inherit; font-weight: 400; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); }
         dialog textarea { resize: vertical; min-height: 70px; }
+        .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .warn { background: #fff6e5; border: 1px solid #f0c36d; color: #7a4b00; border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; font-size: 14px; }
+        .warn ul { margin: 6px 0 8px 18px; }
+        .warn p { margin-bottom: 10px; }
+        .btn.warnbtn { background: #c77d00; padding: 9px 14px; }
+        .btn.warnbtn:hover { background: #a56500; }
         .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
         input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid rgba(47, 79, 216, .35); outline-offset: 2px; }
+        @media (max-width: 1000px) {
+            .layout { grid-template-columns: 1fr; padding: 20px 16px 40px; }
+            .side { position: static; }
+        }
         @media (max-width: 720px) {
             .top { padding: 12px 16px; }
             .cell { min-height: 76px; padding: 4px; }
@@ -76,7 +109,8 @@
         </div>
     </header>
 
-    <main class="wrap">
+    <main class="layout">
+    <section class="main">
         <div class="bar">
             <div class="nav">
                 <a class="icon" href="{{ route('kalender', ['bulan' => $prev]) }}" aria-label="Bulan sebelumnya">&#8249;</a>
@@ -103,10 +137,10 @@
                 @foreach ($days as $day)
                     @php $key = $day->toDateString(); @endphp
                     <div class="cell {{ $day->month !== $current->month ? 'dim' : '' }} {{ $day->isToday() ? 'now' : '' }}" data-date="{{ $key }}">
-                        <a class="num" href="{{ route('minggu', ['minggu' => $key]) }}" style="text-decoration:none;color:inherit" title="Lihat minggu ini">{{ $day->day }}</a>
+                        <span class="num">{{ $day->day }}</span>
                         @foreach ($events[$key] ?? [] as $e)
                             <div class="ev" title="{{ $e->description }}">
-                                <span>{{ $e->time ? substr($e->time, 0, 5) . ' ' : '' }}{{ $e->title }}</span>
+                                <span>{{ $e->time ? substr($e->time, 0, 5) . ($e->end_time ? '–' . substr($e->end_time, 0, 5) : '') . ' ' : '' }}{{ $e->title }}</span>
                                 <form method="POST" action="{{ route('kalender.hapus', $e) }}" class="del">
                                     @csrf
                                     @method('DELETE')
@@ -118,21 +152,114 @@
                 @endforeach
             </div>
         </div>
+    </section>
+
+    <aside class="side">
+        <div class="box">
+            <div class="profile">
+                <div class="avatar">{{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</div>
+                <div>
+                    <b>{{ auth()->user()->name }}</b>
+                    <span>{{ auth()->user()->email }}</span>
+                </div>
+            </div>
+            <div class="stats">
+                <div class="stat"><b>{{ $monthCount }}</b><span>Kegiatan bulan ini</span></div>
+                <div class="stat"><b>{{ $totalCount }}</b><span>Total kegiatan</span></div>
+            </div>
+            <p class="since">Bergabung sejak {{ auth()->user()->created_at->locale('id')->translatedFormat('j F Y') }}</p>
+            <p class="since">Kapasitas {{ auth()->user()->weekly_capacity }} jam/minggu &middot; aktif {{ substr(auth()->user()->active_start, 0, 5) }}&ndash;{{ substr(auth()->user()->active_end, 0, 5) }}</p>
+            <p class="since"><a href="{{ route('pengaturan') }}">Ubah pengaturan kerja</a></p>
+        </div>
+
+        @php
+            $capMin  = (auth()->user()->weekly_capacity ?? 0) * 60;
+            $pct     = $capMin ? min(100, round($weekLoad / $capMin * 100)) : 0;
+            $loadJam = rtrim(rtrim(number_format($weekLoad / 60, 1, '.', ''), '0'), '.');
+        @endphp
+        <div class="box">
+            <h3>Beban minggu ini <small>{{ $pct }}%</small></h3>
+            <div class="meter {{ $weekLoad > $capMin ? 'over' : '' }}" role="progressbar" aria-valuenow="{{ $pct }}" aria-valuemin="0" aria-valuemax="100">
+                <i style="width: {{ $pct }}%"></i>
+            </div>
+            <p class="empty">{{ $loadJam ?: '0' }} dari {{ auth()->user()->weekly_capacity }} jam terjadwal</p>
+            @if ($weekLoad > $capMin)
+                <p class="overtext">Melebihi kapasitas mingguan</p>
+            @endif
+        </div>
+
+        <div class="box">
+            <h3>Hari ini <small>{{ now()->locale('id')->translatedFormat('l, j F') }}</small></h3>
+            @if ($todayEvents->isNotEmpty())
+            <ul class="list">
+                @foreach ($todayEvents as $e)
+                    <li>
+                        <a class="item" href="{{ route('minggu', ['minggu' => $e->date->toDateString()]) }}">
+                            <div class="chip">{{ $e->time ? substr($e->time, 0, 5) . ($e->end_time ? ' - ' . substr($e->end_time, 0, 5) : '') : 'Seharian' }}</div>
+                            <div class="t">{{ $e->title }}</div>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+            @else
+                <p class="empty">Tidak ada kegiatan hari ini.</p>
+            @endif
+        </div>
+
+        <div class="box">
+            <h3>Akan datang</h3>
+            @if ($upcoming->isNotEmpty())
+            <ul class="list">
+                @foreach ($upcoming as $e)
+                    <li>
+                        <a class="item" href="{{ route('minggu', ['minggu' => $e->date->toDateString()]) }}">
+                            <div class="chip">{{ $e->date->locale('id')->translatedFormat('j M') }}</div>
+                            <div>
+                                <div class="t">{{ $e->title }}</div>
+                                <div class="m">{{ $e->date->locale('id')->translatedFormat('D') }}, {{ $e->time ? substr($e->time, 0, 5) . ($e->end_time ? ' - ' . substr($e->end_time, 0, 5) : '') : 'Seharian' }}</div>
+                            </div>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+            @else
+                <p class="empty">Belum ada kegiatan mendatang.</p>
+            @endif
+        </div>
+    </aside>
     </main>
 
     <dialog id="dlg">
         <form method="POST" action="{{ route('kalender.simpan') }}" id="addForm">
             @csrf
             <h2>Tambah kegiatan</h2>
+            <input type="hidden" name="lanjut" value="0">
+            @if (session('peringatan'))
+                <div class="warn" role="alert">
+                    <b>&#9888; Ada hal yang perlu kamu perhatikan</b>
+                    <ul>
+                        @foreach (session('peringatan') as $msg)
+                            <li>{{ $msg }}</li>
+                        @endforeach
+                    </ul>
+                    <p>Apakah tetap ingin menyimpan kegiatan baru ini?</p>
+                    <button type="button" class="btn warnbtn" id="forceBtn">Tetap simpan</button>
+                </div>
+            @endif
             <label>Judul
                 <input type="text" name="title" maxlength="100" value="{{ old('title') }}" required>
             </label>
             <label>Tanggal
                 <input type="date" name="date" id="dateInput" value="{{ old('date') }}" required>
             </label>
-            <label>Jam (opsional)
-                <input type="time" name="time" value="{{ old('time') }}">
-            </label>
+            <div class="two">
+                <label>Jam mulai
+                    <input type="time" name="time" id="timeInput" value="{{ old('time') }}">
+                </label>
+                <label>Jam selesai
+                    <input type="time" name="end_time" id="endInput" value="{{ old('end_time') }}">
+                </label>
+            </div>
             <label>Catatan (opsional)
                 <textarea name="description" maxlength="500">{{ old('description') }}</textarea>
             </label>
@@ -147,7 +274,7 @@
         const dlg = document.getElementById('dlg');
         const dateInput = document.getElementById('dateInput');
 
-        // Buka form saat tombol ditekan
+        // Buka form saat tombol ditekan (tanggal default: hari ini)
         document.getElementById('openAdd').addEventListener('click', () => {
             if (!dateInput.value) dateInput.value = new Date().toLocaleDateString('sv-SE');
             dlg.showModal();
@@ -156,13 +283,31 @@
         // Klik kotak tanggal untuk mengisi tanggal otomatis
         document.querySelectorAll('.cell').forEach((cell) => {
             cell.addEventListener('click', (e) => {
-                if (e.target.closest('.ev') || e.target.closest('a')) return;
+                if (e.target.closest('.ev')) return;
                 dateInput.value = cell.dataset.date;
                 dlg.showModal();
             });
         });
 
         document.getElementById('cancel').addEventListener('click', () => dlg.close());
+
+        const timeInput = document.getElementById('timeInput');
+        const endInput = document.getElementById('endInput');
+
+        // Setelah jam mulai diisi, jam selesai otomatis +1 jam (masih bisa diubah)
+        timeInput.addEventListener('change', () => {
+            if (!timeInput.value || endInput.value) return;
+            const [h, m] = timeInput.value.split(':').map(Number);
+            endInput.value = h >= 23 ? '23:59' : String(h + 1).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+        });
+
+        // Validasi awal di browser (validasi sebenarnya tetap di PHP)
+        document.getElementById('addForm').addEventListener('submit', (e) => {
+            if (endInput.value && (!timeInput.value || endInput.value <= timeInput.value)) {
+                e.preventDefault();
+                alert('Jam selesai harus lebih besar dari jam mulai.');
+            }
+        });
 
         // Konfirmasi sebelum menghapus (kenyamanan saja, keamanan tetap dicek di PHP)
         document.querySelectorAll('.del').forEach((f) => {
@@ -172,7 +317,17 @@
         });
 
         // Buka lagi form kalau server menolak isiannya
-        @if ($errors->any())
+        // Konfirmasi: tetap simpan walaupun jadwalnya bentrok
+        const forceBtn = document.getElementById('forceBtn');
+        if (forceBtn) {
+            forceBtn.addEventListener('click', () => {
+                const f = dlg.querySelector('form');
+                f.querySelector('input[name="lanjut"]').value = '1';
+                f.requestSubmit();
+            });
+        }
+
+        @if ($errors->any() || session('peringatan'))
             dlg.showModal();
         @endif
     </script>

@@ -45,6 +45,7 @@
         .ad span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
         .scroll { max-height: 620px; overflow-y: auto; }
+        .sticky { position: sticky; top: 0; z-index: 3; background: var(--surface); }
         .body { display: grid; grid-template-columns: var(--gut) repeat(7, minmax(0, 1fr)); }
         .times div { height: var(--hh); font-size: 11px; color: var(--muted); text-align: right; padding: 0 8px; transform: translateY(-7px); }
         .times div:first-child { visibility: hidden; }
@@ -68,6 +69,11 @@
         dialog input, dialog textarea { width: 100%; margin-top: 6px; padding: 11px 12px; font: inherit; font-weight: 400; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); }
         dialog textarea { resize: vertical; min-height: 64px; }
         .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .warn { background: #fff6e5; border: 1px solid #f0c36d; color: #7a4b00; border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; font-size: 14px; }
+        .warn ul { margin: 6px 0 8px 18px; }
+        .warn p { margin-bottom: 10px; }
+        .btn.warnbtn { background: #c77d00; padding: 9px 14px; }
+        .btn.warnbtn:hover { background: #a56500; }
         .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
         input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid rgba(47, 79, 216, .35); outline-offset: 2px; }
 
@@ -111,6 +117,8 @@
         @endif
 
         <div class="cal">
+          <div class="scroll" id="scroll">
+            <div class="sticky">
             {{-- Baris judul: hari dan tanggal (sumbu X) --}}
             <div class="row">
                 <div class="gutlabel"></div>
@@ -141,8 +149,9 @@
                 @endforeach
             </div>
 
+            </div>
+
             {{-- Grid jam (sumbu Y) --}}
-            <div class="scroll" id="scroll">
                 <div class="body">
                     <div class="times">
                         @for ($h = 0; $h < 24; $h++)
@@ -182,6 +191,19 @@
             @csrf
             <input type="hidden" name="dari" value="minggu">
             <h2>Tambah kegiatan</h2>
+            <input type="hidden" name="lanjut" value="0">
+            @if (session('peringatan'))
+                <div class="warn" role="alert">
+                    <b>&#9888; Ada hal yang perlu kamu perhatikan</b>
+                    <ul>
+                        @foreach (session('peringatan') as $msg)
+                            <li>{{ $msg }}</li>
+                        @endforeach
+                    </ul>
+                    <p>Apakah tetap ingin menyimpan kegiatan baru ini?</p>
+                    <button type="button" class="btn warnbtn" id="forceBtn">Tetap simpan</button>
+                </div>
+            @endif
             <label>Judul
                 <input type="text" name="title" maxlength="100" value="{{ old('title') }}" required>
             </label>
@@ -249,7 +271,7 @@
         });
         document.getElementById('cancel').addEventListener('click', () => dlg.close());
 
-        // Validasi awal di browser
+        // Validasi awal di browser (validasi sebenarnya tetap di PHP)
         document.querySelector('#dlg form').addEventListener('submit', (e) => {
             if (endInput.value && (!timeInput.value || endInput.value <= timeInput.value)) {
                 e.preventDefault();
@@ -263,7 +285,17 @@
             });
         });
 
-        @if ($errors->any())
+        // Konfirmasi: tetap simpan walaupun jadwalnya bentrok
+        const forceBtn = document.getElementById('forceBtn');
+        if (forceBtn) {
+            forceBtn.addEventListener('click', () => {
+                const f = dlg.querySelector('form');
+                f.querySelector('input[name="lanjut"]').value = '1';
+                f.requestSubmit();
+            });
+        }
+
+        @if ($errors->any() || session('peringatan'))
             dlg.showModal();
         @endif
     </script>
