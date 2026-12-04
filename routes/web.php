@@ -1,13 +1,13 @@
 <?php
 
-use Illuminate\Http\Request;
-use App\Models\User;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\SettingController;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 
-Route ::get('/kalender', [CalendarController::class, 'index'])->name('kalender');
+Route::get('/', fn () => redirect()->route('kalender'));
 
 Route::get('/login', function () {
     return view('login');
@@ -32,6 +32,7 @@ Route::post('/login', function (Request $request) {
 Route::get('/register', function () {
     return view('register');
 })->name('register');
+
 Route::post('/register', function (Request $request) {
     $data = $request->validate([
         'name'     => ['required', 'string', 'max:100'],
@@ -39,23 +40,25 @@ Route::post('/register', function (Request $request) {
         'password' => ['required', 'string', 'min:8', 'confirmed'],
     ]);
 
-    // Password otomatis di-hash Laravel
+    // Password otomatis di-hash oleh Laravel (cast 'hashed' di model User)
     $user = User::create($data);
 
     Auth::login($user);
     $request->session()->regenerate();
 
-    return redirect()->route('kalender');
+    // Langkah 2: isi kapasitas, waktu aktif, dan hari libur
+    return redirect()->route('pengaturan', ['baru' => 1]);
 })->name('register.post');
 
-//kalo buka login dulu mas
+// Hanya bisa dibuka setelah login
 Route::middleware('auth')->group(function () {
     Route::get('/kalender', [CalendarController::class, 'index'])->name('kalender');
-    Route::post('/kalender', [CalendarController::class, 'store'])->name('kalender.simpan');
-    Route::delete('/kalender/{event}', [CalendarController::class, 'destroy'])->name('kalender.hapus');
-    Route::get('/minggu', [CalendarController::class, 'week'])->name('minggu');
     Route::get('/pengaturan', [SettingController::class, 'show'])->name('pengaturan');
     Route::post('/pengaturan', [SettingController::class, 'update'])->name('pengaturan.simpan');
+    Route::get('/minggu', [CalendarController::class, 'week'])->name('minggu');
+    Route::post('/kalender', [CalendarController::class, 'store'])->name('kalender.simpan');
+    Route::patch('/kalender/{event}/selesai', [CalendarController::class, 'toggleDone'])->name('kalender.selesai');
+    Route::delete('/kalender/{event}', [CalendarController::class, 'destroy'])->name('kalender.hapus');
 
     Route::post('/logout', function (Request $request) {
         Auth::logout();

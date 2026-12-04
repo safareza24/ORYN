@@ -136,7 +136,6 @@
 
                 <div class="row">
                     <label><input type="checkbox" name="remember"> Ingat saya</label>
-                    <a href="#">Lupa kata sandi?</a>
                 </div>
 
                 <button type="submit" class="btn">Masuk</button>

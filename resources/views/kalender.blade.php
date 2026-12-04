@@ -21,7 +21,7 @@
         .who form { display: inline; }
         .link { background: none; border: 0; color: #b9c3ee; font: inherit; cursor: pointer; text-decoration: underline; }
         .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; padding: 28px 28px 48px; }
-        .side { position: sticky; top: 20px; display: grid; gap: 16px; }
+        .side { position: sticky; top: 20px; display: grid; gap: 16px; align-content: start; max-height: calc(100vh - 40px); overflow-y: auto; }
         .box { background: var(--surface); border-radius: 16px; padding: 20px; box-shadow: 0 10px 30px rgba(20, 33, 61, .08); }
         .box h3 { font-size: 15px; font-weight: 800; margin-bottom: 12px; }
         .box h3 small { font-weight: 500; color: var(--muted); font-size: 13px; margin-left: 4px; }
@@ -71,6 +71,21 @@
         .ev form { display: contents; }
         .ev button { background: none; border: 0; color: var(--brand-dark); font-size: 15px; line-height: 1; cursor: pointer; padding: 0 4px; border-radius: 4px; }
         .ev button:hover { background: #fff; color: var(--danger); }
+        .ev span { flex: 1; min-width: 0; }
+        .tick { width: 14px; height: 14px; margin: 0; cursor: pointer; accent-color: var(--brand); flex-shrink: 0; }
+        .done-form { display: flex; }
+        .ev.is-done { opacity: .7; }
+        .ev.is-done span { text-decoration: line-through; }
+        .ev.is-overdue { background: #fdecea; color: var(--danger); }
+        .ev.is-overdue button { color: var(--danger); }
+        .od { font-style: normal; font-size: 10px; font-weight: 800; background: var(--danger); color: #fff; border-radius: 4px; padding: 1px 5px; flex-shrink: 0; }
+        .row2 { display: flex; align-items: center; gap: 6px; }
+        .row2 .item { flex: 1; min-width: 0; }
+        .struck { text-decoration: line-through; color: var(--muted); }
+        .undo { background: none; border: 0; color: var(--brand); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+        .undo:hover { background: var(--soft); }
+        .od-box { border: 1px solid #f3b8b1; }
+        .od-box h3 { color: var(--danger); }
         dialog { border: 0; border-radius: 16px; padding: 28px; width: min(420px, 92vw); box-shadow: 0 20px 60px rgba(20, 33, 61, .3); }
         dialog::backdrop { background: rgba(20, 33, 61, .45); }
         dialog h2 { font-size: 20px; margin-bottom: 16px; }
@@ -87,12 +102,13 @@
         input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid rgba(47, 79, 216, .35); outline-offset: 2px; }
         @media (max-width: 1000px) {
             .layout { grid-template-columns: 1fr; padding: 20px 16px 40px; }
-            .side { position: static; }
+            .side { position: static; max-height: none; overflow: visible; }
         }
         @media (max-width: 720px) {
             .top { padding: 12px 16px; }
             .cell { min-height: 76px; padding: 4px; }
             .ev { font-size: 11px; padding: 2px 3px 2px 5px; }
+            .ev .od { display: none; }
             .nav h1 { font-size: 19px; min-width: 130px; }
         }
     </style>
@@ -139,8 +155,16 @@
                     <div class="cell {{ $day->month !== $current->month ? 'dim' : '' }} {{ $day->isToday() ? 'now' : '' }}" data-date="{{ $key }}">
                         <span class="num">{{ $day->day }}</span>
                         @foreach ($events[$key] ?? [] as $e)
-                            <div class="ev" title="{{ $e->description }}">
+                            <div class="ev {{ $e->is_done ? 'is-done' : '' }} {{ $e->is_overdue ? 'is-overdue' : '' }}" title="{{ $e->description }}">
+                                <form method="POST" action="{{ route('kalender.selesai', $e) }}" class="done-form">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="checkbox" class="tick" {{ $e->is_done ? 'checked' : '' }} aria-label="Tandai selesai">
+                                </form>
                                 <span>{{ $e->time ? substr($e->time, 0, 5) . ($e->end_time ? '–' . substr($e->end_time, 0, 5) : '') . ' ' : '' }}{{ $e->title }}</span>
+                                @if ($e->is_overdue)
+                                    <em class="od">Overdue</em>
+                                @endif
                                 <form method="POST" action="{{ route('kalender.hapus', $e) }}" class="del">
                                     @csrf
                                     @method('DELETE')
@@ -188,6 +212,32 @@
             @endif
         </div>
 
+        @if ($overdue->isNotEmpty())
+        <div class="box od-box">
+            <h3>Overdue <small>{{ $overdue->count() }} tugas</small></h3>
+            <ul class="list">
+                @foreach ($overdue->take(8) as $e)
+                    <li class="row2">
+                        <form method="POST" action="{{ route('kalender.selesai', $e) }}" class="done-form">
+                            @csrf
+                            @method('PATCH')
+                            <input type="checkbox" class="tick" aria-label="Tandai selesai">
+                        </form>
+                        <a class="item" href="{{ route('minggu', ['minggu' => $e->date->toDateString()]) }}">
+                            <div>
+                                <div class="t">{{ $e->title }}</div>
+                                <div class="m">Deadline {{ $e->deadline->locale('id')->translatedFormat('j M, H:i') }}</div>
+                            </div>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+            @if ($overdue->count() > 8)
+                <p class="empty">+ {{ $overdue->count() - 8 }} tugas lainnya</p>
+            @endif
+        </div>
+        @endif
+
         <div class="box">
             <h3>Hari ini <small>{{ now()->locale('id')->translatedFormat('l, j F') }}</small></h3>
             @if ($todayEvents->isNotEmpty())
@@ -196,7 +246,10 @@
                     <li>
                         <a class="item" href="{{ route('minggu', ['minggu' => $e->date->toDateString()]) }}">
                             <div class="chip">{{ $e->time ? substr($e->time, 0, 5) . ($e->end_time ? ' - ' . substr($e->end_time, 0, 5) : '') : 'Seharian' }}</div>
-                            <div class="t">{{ $e->title }}</div>
+                            <div class="t {{ $e->is_done ? 'struck' : '' }}">{{ $e->title }}</div>
+                            @if ($e->is_overdue)
+                                <em class="od">Overdue</em>
+                            @endif
                         </a>
                     </li>
                 @endforeach
@@ -224,6 +277,29 @@
             </ul>
             @else
                 <p class="empty">Belum ada kegiatan mendatang.</p>
+            @endif
+        </div>
+
+        <div class="box">
+            <h3>Selesai minggu ini <small>{{ $doneWeek->count() }}</small></h3>
+            @if ($doneWeek->isNotEmpty())
+            <ul class="list">
+                @foreach ($doneWeek as $e)
+                    <li class="row2">
+                        <div class="item">
+                            <div class="chip">{{ $e->date->locale('id')->translatedFormat('j M') }}</div>
+                            <div class="t struck">{{ $e->title }}</div>
+                        </div>
+                        <form method="POST" action="{{ route('kalender.selesai', $e) }}">
+                            @csrf
+                            @method('PATCH')
+                            <button type="submit" class="undo">Batalkan</button>
+                        </form>
+                    </li>
+                @endforeach
+            </ul>
+            @else
+                <p class="empty">Belum ada. Tugas yang selesai dan sudah lewat deadline muncul di sini sampai minggunya berakhir.</p>
             @endif
         </div>
     </aside>
@@ -274,7 +350,7 @@
         const dlg = document.getElementById('dlg');
         const dateInput = document.getElementById('dateInput');
 
-        // Buka form saat tombol ditekan (tanggal default: hari ini)
+        // Buka form saat tombol ditekan
         document.getElementById('openAdd').addEventListener('click', () => {
             if (!dateInput.value) dateInput.value = new Date().toLocaleDateString('sv-SE');
             dlg.showModal();
@@ -294,14 +370,14 @@
         const timeInput = document.getElementById('timeInput');
         const endInput = document.getElementById('endInput');
 
-        // Setelah jam mulai diisi, jam selesai otomatis +1 jam (masih bisa diubah)
+        // Setelah jam mulai diisi, jam selesai otomatis +1 jam
         timeInput.addEventListener('change', () => {
             if (!timeInput.value || endInput.value) return;
             const [h, m] = timeInput.value.split(':').map(Number);
             endInput.value = h >= 23 ? '23:59' : String(h + 1).padStart(2, '0') + ':' + String(m).padStart(2, '0');
         });
 
-        // Validasi awal di browser (validasi sebenarnya tetap di PHP)
+        // Validasi awal di browser
         document.getElementById('addForm').addEventListener('submit', (e) => {
             if (endInput.value && (!timeInput.value || endInput.value <= timeInput.value)) {
                 e.preventDefault();
@@ -309,15 +385,18 @@
             }
         });
 
-        // Konfirmasi sebelum menghapus (kenyamanan saja, keamanan tetap dicek di PHP)
+        // Centang = selesai
+        document.querySelectorAll('.done-form .tick').forEach((c) => {
+            c.addEventListener('change', () => c.form.submit());
+        });
+
+        // Konfirmasi sebelum menghapus 
         document.querySelectorAll('.del').forEach((f) => {
             f.addEventListener('submit', (e) => {
                 if (!confirm('Hapus kegiatan ini?')) e.preventDefault();
             });
         });
 
-        // Buka lagi form kalau server menolak isiannya
-        // Konfirmasi: tetap simpan walaupun jadwalnya bentrok
         const forceBtn = document.getElementById('forceBtn');
         if (forceBtn) {
             forceBtn.addEventListener('click', () => {

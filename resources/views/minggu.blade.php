@@ -59,6 +59,18 @@
         .tev button, .ad button { background: none; border: 0; color: var(--brand-dark); font-size: 15px; line-height: 1; cursor: pointer; padding: 0 3px; border-radius: 4px; }
         .tev button:hover, .ad button:hover { background: #fff; color: var(--danger); }
         .ad form { display: contents; }
+        .tick { width: 14px; height: 14px; margin: 0; cursor: pointer; accent-color: var(--brand); flex-shrink: 0; }
+        .done-form { display: flex; }
+        .tev b { padding-right: 36px; }
+        .tev .done-form { position: absolute; top: 3px; right: 20px; }
+        .tev.is-done { opacity: .65; }
+        .tev.is-done b, .ad div.is-done span { text-decoration: line-through; }
+        .tev.is-overdue { background: #fdecea; border-left-color: var(--danger); color: var(--danger); }
+        .tev.is-overdue button { color: var(--danger); }
+        .ad div { align-items: center; }
+        .ad div span { flex: 1; min-width: 0; }
+        .ad div.is-overdue { background: #fdecea; color: var(--danger); }
+        .od { font-style: normal; font-size: 10px; font-weight: 800; background: var(--danger); color: #fff; border-radius: 4px; padding: 1px 5px; flex-shrink: 0; }
         .nowline { position: absolute; left: 0; right: 0; height: 2px; background: var(--danger); z-index: 2; pointer-events: none; }
         .nowline::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); }
 
@@ -136,8 +148,16 @@
                 @foreach ($days as $day)
                     <div class="ad">
                         @foreach ($allDay[$day->toDateString()] ?? [] as $e)
-                            <div title="{{ $e->description }}">
+                            <div class="{{ $e->is_done ? 'is-done' : '' }} {{ $e->is_overdue ? 'is-overdue' : '' }}" title="{{ $e->description }}">
+                                <form method="POST" action="{{ route('kalender.selesai', $e) }}" class="done-form">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="checkbox" class="tick" {{ $e->is_done ? 'checked' : '' }} aria-label="Tandai selesai">
+                                </form>
                                 <span>{{ $e->title }}</span>
+                                @if ($e->is_overdue)
+                                    <em class="od">Overdue</em>
+                                @endif
                                 <form method="POST" action="{{ route('kalender.hapus', $e) }}" class="del">
                                     @csrf
                                     @method('DELETE')
@@ -164,14 +184,22 @@
                         <div class="col" data-date="{{ $key }}">
                             @foreach ($timed[$key] ?? [] as $e)
                                 @php $endMin = $e->start_min + $e->dur_min; @endphp
-                                <div class="tev"
+                                <div class="tev {{ $e->is_done ? 'is-done' : '' }} {{ $e->is_overdue ? 'is-overdue' : '' }}"
                                      title="{{ $e->description }}"
                                      style="top: calc(var(--hh) * {{ $e->start_min / 60 }});
                                             height: calc(var(--hh) * {{ $e->dur_min / 60 }} - 2px);
                                             left: calc(100% / {{ $e->lanes }} * {{ $e->lane }});
                                             width: calc(100% / {{ $e->lanes }} - 3px);">
+                                    <form method="POST" action="{{ route('kalender.selesai', $e) }}" class="done-form">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="checkbox" class="tick" {{ $e->is_done ? 'checked' : '' }} aria-label="Tandai selesai">
+                                    </form>
                                     <b>{{ $e->title }}</b>
                                     <span>{{ substr($e->time, 0, 5) }} – {{ sprintf('%02d:%02d', intdiv($endMin, 60), $endMin % 60) }}</span>
+                                    @if ($e->is_overdue)
+                                        <em class="od">Overdue</em>
+                                    @endif
                                     <form method="POST" action="{{ route('kalender.hapus', $e) }}" class="del">
                                         @csrf
                                         @method('DELETE')
@@ -252,7 +280,7 @@
             todayCol.appendChild(line);
         }
 
-        // Klik area kosong: tanggal dan jam terisi otomatis (pembulatan 30 menit)
+        // Klik area kosong: tanggal dan jam terisi otomatis
         document.querySelectorAll('.col').forEach((col) => {
             col.addEventListener('click', (e) => {
                 if (e.target.closest('.tev')) return;
@@ -271,12 +299,17 @@
         });
         document.getElementById('cancel').addEventListener('click', () => dlg.close());
 
-        // Validasi awal di browser (validasi sebenarnya tetap di PHP)
+        // Validasi awal di browser
         document.querySelector('#dlg form').addEventListener('submit', (e) => {
             if (endInput.value && (!timeInput.value || endInput.value <= timeInput.value)) {
                 e.preventDefault();
                 alert('Jam selesai harus lebih besar dari jam mulai.');
             }
+        });
+
+        // Centang = tandai selesai (dicentang lagi = kembali belum selesai)
+        document.querySelectorAll('.done-form .tick').forEach((c) => {
+            c.addEventListener('change', () => c.form.submit());
         });
 
         document.querySelectorAll('.del').forEach((f) => {

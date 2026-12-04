@@ -32,6 +32,7 @@ class CalendarController extends Controller
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->orderBy('time')
             ->get()
+            ->reject(fn ($e) => $e->is_done && $e->deadline->isPast())
             ->groupBy(fn ($e) => $e->date->toDateString());
 
         // Data untuk sidebar kanan
@@ -41,7 +42,8 @@ class CalendarController extends Controller
         $todayEvents = Event::where('user_id', $userId)
             ->whereDate('date', $today)
             ->orderBy('time')
-            ->get();
+            ->get()
+            ->reject(fn ($e) => $e->is_done && $e->deadline->isPast());
 
         $upcoming = Event::where('user_id', $userId)
             ->where('date', '>', $today)
@@ -65,8 +67,35 @@ class CalendarController extends Controller
             ->get()
             ->sum(fn ($e) => $this->durasi($e));
 
+        // Overdue: belum selesai dan sudah lewat deadline
+        $overdue = Event::where('user_id', $userId)
+            ->whereNull('done_at')
+            ->where('date', '<=', $today)
+            ->orderByDesc('date')
+            ->orderByDesc('time')
+            ->limit(100)
+            ->get()
+            ->filter(fn ($e) => $e->deadline->isPast())
+            ->values();
+
+        // Selesai minggu ini: sudah selesai dan sudah lewat deadline.
+        // Otomatis hilang dari daftar setelah minggunya berlalu.
+        $weekEnd  = $thisWeek->copy()->addDays(6);
+        $doneWeek = Event::where('user_id', $userId)
+            ->whereNotNull('done_at')
+            ->where(function ($q) use ($thisWeek, $weekEnd) {
+                $q->whereBetween('done_at', [$thisWeek->copy()->startOfDay(), $weekEnd->copy()->endOfDay()])
+                  ->orWhereBetween('date', [$thisWeek->toDateString(), $weekEnd->toDateString()]);
+            })
+            ->get()
+            ->filter(fn ($e) => $e->deadline->isPast())
+            ->sortByDesc('done_at')
+            ->values();
+
         return view('kalender', [
             'weekLoad'    => $weekLoad,
+            'overdue'     => $overdue,
+            'doneWeek'    => $doneWeek,
             'todayEvents' => $todayEvents,
             'upcoming'    => $upcoming,
             'monthCount'  => $monthCount,
@@ -101,6 +130,7 @@ class CalendarController extends Controller
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->orderBy('time')
             ->get()
+            ->reject(fn ($e) => $e->is_done && $e->deadline->isPast())
             ->groupBy(fn ($e) => $e->date->toDateString());
 
         $allDay = [];
@@ -187,6 +217,17 @@ class CalendarController extends Controller
         abort_unless($event->user_id === Auth::id(), 403);
 
         $event->delete();
+
+        return back();
+    }
+
+    // Centang: tandai selesai. Dicentang lagi (atau "Batalkan"): kembali menjadi belum selesai.
+    public function toggleDone(Event $event)
+    {
+        abort_unless($event->user_id === Auth::id(), 403);
+
+        $event->done_at = $event->done_at ? null : now();
+        $event->save();
 
         return back();
     }
